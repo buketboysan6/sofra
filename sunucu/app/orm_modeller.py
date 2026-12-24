@@ -1,47 +1,25 @@
-from sqlalchemy import ForeignKey, Index, create_engine, event
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, Session
-from pydantic_settings import BaseSettings
-from pydantic import Field
 from datetime import datetime
-from zoneinfo import ZoneInfo
+
+from sqlalchemy import ForeignKey, Index
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.veritabani import Base, now
 
 
-class Settings(BaseSettings):
-    secret_key: str = Field(min_length=32)
-    db_url: str = "sqlite:///sofra.db"
-
-
-settings = Settings(_env_file=".env")
-engine = create_engine(settings.db_url, connect_args={"check_same_thread": False})
-
-
-@event.listens_for(engine, "connect")
-def connect(conn, _):
-    conn.execute("PRAGMA foreign_keys=ON")
-
-
-def now():
-    return datetime.now(ZoneInfo("Europe/Istanbul")).replace(tzinfo=None)
-
-
-class Base(DeclarativeBase):
-    id: Mapped[int] = mapped_column(primary_key=True)
-
-
-class User(Base):
+class KullaniciDB(Base):
     __tablename__ = "kullanicilar"
     username: Mapped[str] = mapped_column(unique=True)
     password: Mapped[bytes]
     rol: Mapped[str] = mapped_column(default="musteri")
 
 
-class Category(Base):
+class KategoriDB(Base):
     __tablename__ = "kategoriler"
     ad: Mapped[str] = mapped_column(unique=True)
-    urunler: Mapped[list["Product"]] = relationship(order_by="Product.id")
+    urunler: Mapped[list["UrunDB"]] = relationship(order_by="UrunDB.id")
 
 
-class Product(Base):
+class UrunDB(Base):
     __tablename__ = "urunler"
     kategori_id: Mapped[int] = mapped_column(ForeignKey("kategoriler.id"))
     ad: Mapped[str]
@@ -51,16 +29,16 @@ class Product(Base):
     resim: Mapped[str] = mapped_column(default="")
 
 
-class Order(Base):
+class SiparisDB(Base):
     __tablename__ = "siparisler"
     kullanici_id: Mapped[int] = mapped_column(ForeignKey("kullanicilar.id"))
     zaman: Mapped[datetime] = mapped_column(default=now)
     durum: Mapped[str] = mapped_column(default="taslak")
     toplam: Mapped[int] = mapped_column(default=0)
-    kalemler: Mapped[list["Line"]] = relationship(cascade="all, delete-orphan")
+    kalemler: Mapped[list["KalemDB"]] = relationship(cascade="all, delete-orphan")
 
 
-class Line(Base):
+class KalemDB(Base):
     __tablename__ = "kalemler"
     siparis_id: Mapped[int] = mapped_column(ForeignKey("siparisler.id"))
     urun_id: Mapped[int] = mapped_column(ForeignKey("urunler.id"))
@@ -69,17 +47,17 @@ class Line(Base):
     birim_fiyat: Mapped[int] = mapped_column(default=0)
 
 
-class Table(Base):
+class MasaDB(Base):
     __tablename__ = "masalar"
     ad: Mapped[str] = mapped_column(unique=True)
     kapasite: Mapped[int]
 
 
-class Booking(Base):
+class RezervasyonDB(Base):
     __tablename__ = "rezervasyonlar"
     kullanici_id: Mapped[int] = mapped_column(ForeignKey("kullanicilar.id"))
     masa_id: Mapped[int] = mapped_column(ForeignKey("masalar.id"))
-    masa: Mapped[Table] = relationship()
+    masa: Mapped[MasaDB] = relationship()
     tarih: Mapped[str]
     saat_dilimi: Mapped[str]
     kisi: Mapped[int]

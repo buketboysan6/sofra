@@ -1,7 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
-from pydantic.alias_generators import to_camel
 from datetime import date, datetime
 from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic.alias_generators import to_camel
 
 
 class Model(BaseModel):
@@ -13,90 +14,90 @@ class Model(BaseModel):
     )
 
 
-class Account(Model):
+class KayitGirdi(Model):
     username: str = Field(min_length=3, max_length=40)
     password: str = Field(min_length=8, max_length=72)
 
 
-class Public(Model):
+class KullaniciCikti(Model):
     id: int
     username: str
     rol: str
 
 
-class Token(Public):
+class Belirtec(KullaniciCikti):
     access_token: str = Field(serialization_alias="access_token")
     token_type: str = Field(default="bearer", serialization_alias="token_type")
 
 
-class Name(Model):
+class AdGirdi(Model):
     ad: str = Field(min_length=2, max_length=60)
 
 
-class Stock(Model):
+class StokGirdi(Model):
     mevcut: bool
 
 
-class Food(Name, Stock):
+class UrunGirdi(AdGirdi, StokGirdi):
     kategori_id: int = Field(gt=0)
     fiyat: int = Field(gt=0, le=1000000)
     aciklama: str = Field(min_length=2, max_length=240)
     resim: str = Field(default="", pattern=r"^[\w-]*$")
 
 
-class FoodOut(Food):
+class UrunCikti(UrunGirdi):
     id: int
 
 
-class Menu(Name):
+class Menu(AdGirdi):
     id: int
-    urunler: list[FoodOut]
+    urunler: list[UrunCikti]
 
 
-class Item(Model):
+class KalemGirdi(Model):
     urun_id: int = Field(gt=0)
     adet: int = Field(ge=1, le=99)
 
 
-class Basket(Model):
-    kalemler: list[Item] = Field(min_length=1, max_length=30)
+class SepetGirdi(Model):
+    kalemler: list[KalemGirdi] = Field(min_length=1, max_length=30)
 
 
-class Detail(Item):
+class KalemCikti(KalemGirdi):
     id: int
     ad: str
     birim_fiyat: int
 
 
-class State(Model):
+class DurumGirdi(Model):
     durum: str
 
 
-class Receipt(State):
+class SiparisCikti(DurumGirdi):
     id: int
     zaman: datetime
     toplam: int
-    kalemler: list[Detail]
+    kalemler: list[KalemCikti]
 
 
-class Desk(Name):
+class MasaGirdi(AdGirdi):
     kapasite: int = Field(ge=1, le=100)
 
 
-class DeskOut(Desk):
+class MasaCikti(MasaGirdi):
     id: int
 
 
-Slot = Literal["12:00", "13:30", "19:00", "20:30"]
+SaatDilimi = Literal["12:00", "13:30", "19:00", "20:30"]
 
 
-class Reservation(Model):
+class RezervasyonGirdi(Model):
     tarih: date
-    saat_dilimi: Slot
+    saat_dilimi: SaatDilimi
     kisi: int = Field(ge=1, le=100)
     masa_id: int = Field(gt=0)
 
 
-class Confirmation(Reservation, State):
+class RezervasyonCikti(RezervasyonGirdi, DurumGirdi):
     id: int
-    masa: DeskOut
+    masa: MasaCikti

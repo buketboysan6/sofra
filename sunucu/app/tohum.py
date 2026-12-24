@@ -1,20 +1,23 @@
 import bcrypt
 from sqlalchemy import select
-from .models import Session, Base, engine, User, Category, Product, Table
+from sqlalchemy.orm import Session
+
+from app.orm_modeller import KategoriDB, KullaniciDB, MasaDB, UrunDB
+from app.veritabani import Base, engine
 
 Base.metadata.create_all(engine)
 with Session(engine) as db:
     for name in ["personel", "musteri"]:
-        if not db.scalar(select(User).where(User.username == name)):
+        if not db.scalar(select(KullaniciDB).where(KullaniciDB.username == name)):
             db.add(
-                User(
+                KullaniciDB(
                     username=name,
                     rol=name,
                     password=bcrypt.hashpw(b"Sofra123!", bcrypt.gensalt()),
                 )
             )
-    if not db.scalar(select(Category)):
-        cats = [Category(ad=x) for x in ["Ana yemekler", "Salatalar", "Tatlılar"]]
+    if not db.scalar(select(KategoriDB)):
+        cats = [KategoriDB(ad=x) for x in ["Ana yemekler", "Salatalar", "Tatlılar"]]
         db.add_all(cats)
         db.flush()
         for i, c, a, d, f in [
@@ -33,7 +36,7 @@ with Session(engine) as db:
             (3, 2, "Sıcak brownie", "Vanilyalı dondurma ve karamel sos", 175),
         ]:
             db.add(
-                Product(
+                UrunDB(
                     ad=a,
                     aciklama=d,
                     kategori_id=cats[c].id,
@@ -42,9 +45,9 @@ with Session(engine) as db:
                     mevcut=i != 2,
                 )
             )
-    if not db.scalar(select(Table)):
+    if not db.scalar(select(MasaDB)):
         db.add_all(
-            Table(ad=a, kapasite=n)
+            MasaDB(ad=a, kapasite=n)
             for a, n in [("Pencere", 2), ("Bahçe", 4), ("Teras", 6), ("Salon", 8)]
         )
     db.commit()
