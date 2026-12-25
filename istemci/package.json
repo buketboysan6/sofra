@@ -1,0 +1,1 @@
+{"name":"sofra","private":true,"type":"module","scripts":{"dev":"vite","build":"tsc --noEmit && vite build"},"dependencies":{"@types/react":"^19.3.4","@types/react-dom":"^19.3.0","lucide-react":"^1.95.0","prettier":"^3.10.3","react":"^19.3.1","react-dom":"^19.3.1","react-router":"^7.18.8","typescript":"^5.9.3","vite":"^7.3.8"}}
