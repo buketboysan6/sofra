@@ -1,0 +1,17 @@
+services:
+  api:
+    build: sunucu
+    env_file: sunucu/.env
+    environment:
+      DB_URL: sqlite:////data/sofra.db
+    volumes:
+      - db:/data
+    ports:
+      - "127.0.0.1:18081:8000"
+  web:
+    build: istemci
+    depends_on: [api]
+    ports:
+      - "127.0.0.1:15174:5173"
+volumes:
+  db:
