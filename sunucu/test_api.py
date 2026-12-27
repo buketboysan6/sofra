@@ -237,3 +237,125 @@ def test_masa_arama():
     assert len(client.get("/masalar/musait", params=sorgu).json()) == 1
     post(book, reservation)
     assert client.get("/masalar/musait", params=sorgu).json() == []
+
+
+def test_tek_istek_atomik():
+    from app.orm_modeller import SiparisDB, KalemDB
+    from sqlalchemy import select
+
+    sonuc = post(orders + "/tek", {"kalemler": [item, {"urunId": 2, "adet": 1}]})
+    assert sonuc.status_code == 409
+    with Session(engine) as db:
+        assert db.scalar(select(SiparisDB)) is None
+        assert db.scalar(select(KalemDB)) is None
+    sonuc = post(orders + "/tek", {"kalemler": [dict(item, fiyat=1)] * 30})
+    assert sonuc.status_code == 201
+    assert sonuc.json()["toplam"] == 150000
+
+
+def test_taslak_kalem_siniri():
+    yol = draft() + "/kalemler"
+    for _ in range(30):
+        assert post(yol, item).status_code == 201
+    assert post(yol, item).status_code == 422
+    assert len(client.get(yol, headers=owner).json()) == 30
+
+
+def test_kismi_indeks_dogrudan():
+    from app.orm_modeller import RezervasyonDB
+    from sqlalchemy.exc import IntegrityError
+
+    assert post(book, reservation).status_code == 201
+    # Uygulama denetiminden bağımsız olarak SQLite kısıtını doğrula.
+    with Session(engine) as db:
+        db.add(
+            RezervasyonDB(
+                kullanici_id=2,
+                masa_id=1,
+                tarih=reservation["tarih"],
+                saat_dilimi="19:00",
+                kisi=2,
+            )
+        )
+        with pytest.raises(IntegrityError, match="UNIQUE constraint failed"):
+            db.commit()
+    assert post(book, dict(reservation, saatDilimi="20:30"), other).status_code == 201
+
+
+def teslim_et(yol):
+    for durum in ("hazirlaniyor", "hazir", "teslim"):
+        assert move(yol, durum).status_code == 200
+
+
+def test_rapor_urun_adi_degisse_de_birlestirir():
+    teslim_et(order())
+    with Session(engine) as db:
+        db.get(Product, 1).ad = "Pizza yeni"
+        db.commit()
+    teslim_et(order())
+    order()
+    assert client.get("/rapor", headers=staff).json() == dict(
+        ciro=10000, sayi=2, urunler=[dict(ad="Pizza yeni", adet=4)]
+    )
+
+
+def test_rapor_ilk_bes_ve_tarih():
+    from datetime import timedelta
+    from app.orm_modeller import SiparisDB
+    from app.veritabani import now
+
+    teslim_et(order())
+    with Session(engine) as db:
+        db.get(SiparisDB, 1).zaman = now() - timedelta(days=1)
+        for i in range(3, 9):
+            db.add(
+                Product(
+                    id=i, ad=f"Yemek {i}", kategori_id=1, fiyat=100, aciklama="Test"
+                )
+            )
+        db.commit()
+    cevap = post(
+        orders + "/tek", {"kalemler": [dict(urunId=i, adet=i) for i in range(3, 9)]}
+    )
+    teslim_et(orders + "/" + str(cevap.json()["id"]))
+    assert client.get("/rapor", headers=staff).json() == dict(
+        ciro=3300,
+        sayi=1,
+        urunler=[dict(ad=f"Yemek {i}", adet=i) for i in (8, 7, 6, 5, 4)],
+    )
+    assert client.get("/rapor", headers=owner).status_code == 403
+
+
+def test_stok_ve_fiyat_onay_aninda():
+    yol = draft()
+    post(yol + "/kalemler", item)
+    urun = client.get("/menu").json()[0]["urunler"][0]
+    assert (
+        client.put("/urunler/1", headers=staff, json=dict(urun, fiyat=3500)).status_code
+        == 200
+    )
+    assert post(yol + "/onayla").json()["toplam"] == 7000
+    assert (
+        client.patch(
+            "/urunler/1/mevcut", headers=staff, json={"mevcut": False}
+        ).status_code
+        == 200
+    )
+    assert post(orders + "/tek", {"kalemler": [item]}).status_code == 409
+
+
+def test_bildirim_yalniz_sahibi_ve_personel(monkeypatch):
+    from app.ws import yonetici
+    import asyncio
+    from unittest.mock import AsyncMock
+
+    sahip, personel, diger = AsyncMock(), AsyncMock(), AsyncMock()
+    monkeypatch.setattr(
+        yonetici,
+        "baglantilar",
+        {sahip: (1, "musteri"), personel: (3, "personel"), diger: (2, "musteri")},
+    )
+    asyncio.run(yonetici.bildir(1))
+    sahip.send_text.assert_awaited_once_with("yenile")
+    personel.send_text.assert_awaited_once_with("yenile")
+    diger.send_text.assert_not_awaited()

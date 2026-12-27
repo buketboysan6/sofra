@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import { ShoppingBag, Plus, Minus, ArrowRight, Trash2 } from "lucide-react";
 import { Siparis, para } from "../tipler";
@@ -8,18 +9,25 @@ export function SepetOzeti() {
   const { kalemler, toplam, adetDegistir, temizle, adetToplami } = useSepet(),
     islem = useIslem(),
     yonlendir = useNavigate();
+  const [tekIstek, tekIstekSec] = useState(false);
   async function onayla() {
     if (!oturumOku()) {
       yonlendir("/giris");
       return;
     }
-    const o = await api<Siparis>("/siparisler", "POST");
-    for (const x of kalemler)
-      await api("/siparisler/" + o.id + "/kalemler", "POST", {
-        urunId: x.urun.id,
-        adet: x.adet,
-      });
-    await api("/siparisler/" + o.id + "/onayla", "POST");
+    const girdiler = kalemler.map(({ urun, adet }) => ({
+      urunId: urun.id,
+      adet,
+    }));
+    if (tekIstek) {
+      await api<Siparis>("/siparisler/tek", "POST", { kalemler: girdiler });
+    } else {
+      const taslak = await api<Siparis>("/siparisler", "POST");
+      for (const girdi of girdiler) {
+        await api("/siparisler/" + taslak.id + "/kalemler", "POST", girdi);
+      }
+      await api("/siparisler/" + taslak.id + "/onayla", "POST");
+    }
     temizle();
     yonlendir("/siparislerim");
   }
@@ -68,6 +76,17 @@ export function SepetOzeti() {
       <div className="row total">
         Toplam <strong>{para(toplam)}</strong>
       </div>
+      {adetToplami > 0 && (
+        <label className="tek-istek">
+          <input
+            type="checkbox"
+            checked={tekIstek}
+            disabled={islem.beklemede}
+            onChange={(e) => tekIstekSec(e.target.checked)}
+          />
+          Tek istekte gönder
+        </label>
+      )}
       {islem.hata}
       <button
         disabled={!adetToplami || islem.beklemede || kalemler.length > 30}

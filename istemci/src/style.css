@@ -396,3 +396,12 @@ aside > button {
     gap: 4px;
   }
 }
+.tek-istek {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  font-weight: normal;
+  cursor: pointer;
+}

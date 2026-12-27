@@ -101,3 +101,14 @@ class RezervasyonGirdi(Model):
 class RezervasyonCikti(RezervasyonGirdi, DurumGirdi):
     id: int
     masa: MasaCikti
+
+
+class SatisCikti(Model):
+    ad: str
+    adet: int
+
+
+class GunlukRapor(Model):
+    ciro: int
+    sayi: int
+    urunler: list[SatisCikti]

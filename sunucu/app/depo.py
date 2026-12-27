@@ -211,11 +211,14 @@ class Depo:
         ).one()
         adet_toplami = func.sum(KalemDB.adet)
         ilk_bes = self.db.execute(
-            select(KalemDB.ad, adet_toplami)
+            # Ürün adı değişse bile aynı kimliğin satışları birlikte sayılır.
+            select(UrunDB.ad, adet_toplami)
+            .select_from(KalemDB)
             .join(SiparisDB)
+            .join(UrunDB)
             .where(*kosullar)
-            .group_by(KalemDB.urun_id, KalemDB.ad)
-            .order_by(adet_toplami.desc())
+            .group_by(UrunDB.id, UrunDB.ad)
+            .order_by(adet_toplami.desc(), UrunDB.id)
             .limit(5)
         )
         return {
