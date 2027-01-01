@@ -1,0 +1,68 @@
+npx tsc --noEmit  |  Başarılı
+
+> build
+> tsc --noEmit && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 2273 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.42 kB │ gzip:  0.29 kB
+dist/assets/index-BI9cl2LF.css    8.51 kB │ gzip:  2.84 kB
+dist/assets/index-Cu7QpfSs.js   290.04 kB │ gzip: 93.20 kB
+✓ built in 2.87s
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-8.4.0, pluggy-1.7.0
+cachedir: .pytest_cache
+plugins: anyio-4.10.0
+collecting ... collected 36 items
+
+test_api.py::test_register PASSED                                        [  2%]
+test_api.py::test_login_error PASSED                                     [  5%]
+test_api.py::test_anonymous PASSED                                       [  8%]
+test_api.py::test_invalid_token PASSED                                   [ 11%]
+test_api.py::test_kitchen PASSED                                         [ 13%]
+test_api.py::test_staff_order PASSED                                     [ 16%]
+test_api.py::test_foreign_item PASSED                                    [ 19%]
+test_api.py::test_foreign_confirm PASSED                                 [ 22%]
+test_api.py::test_foreign_cancel PASSED                                  [ 25%]
+test_api.py::test_role PASSED                                            [ 27%]
+test_api.py::test_history PASSED                                         [ 30%]
+test_api.py::test_price PASSED                                           [ 33%]
+test_api.py::test_rollback PASSED                                        [ 36%]
+test_api.py::test_empty PASSED                                           [ 38%]
+test_api.py::test_limit PASSED                                           [ 41%]
+test_api.py::test_not_found PASSED                                       [ 44%]
+test_api.py::test_progress PASSED                                        [ 47%]
+test_api.py::test_cancel PASSED                                          [ 50%]
+test_api.py::test_past PASSED                                            [ 52%]
+test_api.py::test_capacity PASSED                                        [ 55%]
+test_api.py::test_race PASSED                                            [ 58%]
+test_api.py::test_rebook PASSED                                          [ 61%]
+test_api.py::test_rate PASSED                                            [ 63%]
+test_api.py::test_menu_ve_guvenlik_basliklari PASSED                     [ 66%]
+test_api.py::test_govde_siniri PASSED                                    [ 69%]
+test_api.py::test_gecersiz_soket PASSED                                  [ 72%]
+test_api.py::test_masa_arama PASSED                                      [ 75%]
+test_api.py::test_tek_istek_atomik PASSED                                [ 77%]
+test_api.py::test_taslak_kalem_siniri PASSED                             [ 80%]
+test_api.py::test_kismi_indeks_dogrudan PASSED                           [ 83%]
+test_api.py::test_rapor_urun_adi_degisse_de_birlestirir PASSED           [ 86%]
+test_api.py::test_rapor_ilk_bes_ve_tarih PASSED                          [ 88%]
+test_api.py::test_stok_ve_fiyat_onay_aninda PASSED                       [ 91%]
+test_api.py::test_bildirim_yalniz_sahibi_ve_personel PASSED              [ 94%]
+test_api.py::test_admin_logs PASSED                                      [ 97%]
+test_api.py::test_public_plan PASSED                                     [100%]
+
+============================= 36 passed in 11.06s ==============================
+reconnected
+[409, {'detail': 'Masa dolu veya kapasitesi yetersiz.'}]
+[403, {'detail': 'Bu işlem için yetkiniz yok.'}]
+E4 OK
+
+Temiz kurulum / TestClient
+Hesap      POST /auth/token    GET /admin/loglar
+admin             200                 200
+personel          200                 403
+musteri           200                 403
