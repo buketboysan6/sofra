@@ -16,7 +16,9 @@ export function OturumProvider({ children }: { children: ReactNode }) {
       return;
     }
     kullaniciAyarla(u);
-    yonlendir(u?.rol === "personel" ? "/mutfak" : "/");
+    yonlendir(
+      u.rol === "admin" ? "/loglar" : u?.rol === "personel" ? "/mutfak" : "/",
+    );
   }
   return (
     <OturumContext.Provider value={{ kullanici, oturumDegistir }}>

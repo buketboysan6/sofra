@@ -10,7 +10,7 @@ export function KorumaliRota({
 }) {
   const { kullanici } = useOturum();
   if (!kullanici) return <Navigate to="/giris" replace />;
-  if ((kullanici.rol === "personel") !== personel)
+  if ((kullanici.rol === "admin" || kullanici.rol === "personel") !== personel)
     return <h2>Bu sayfaya erişim yetkiniz yok.</h2>;
   return children;
 }

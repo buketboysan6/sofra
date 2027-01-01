@@ -33,6 +33,10 @@ export function GirisSayfasi({
       }}
     >
       <ChefHat size={42} />
+      <small>SOFRA</small>
+      {!kayitModu && (
+        <p>Müşteri, personel ve yönetici hesapları için ortak giriş.</p>
+      )}
       <h1>{kayitModu ? "Kayıt ol" : "Giriş yap"}</h1>
       {bilgi}
       <label>

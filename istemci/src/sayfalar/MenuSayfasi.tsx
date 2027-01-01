@@ -18,7 +18,7 @@ export function MenuSayfasi({ personel }: { personel: boolean }) {
     );
   return (
     <>
-      <div className="title">
+      <div className="title banner">
         <div>
           <small>SOFRA MUTFAĞI</small>
           <h1>Menü</h1>
