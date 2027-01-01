@@ -1,3 +1,4 @@
+from app.ayarlar import ayarlar
 import bcrypt
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -50,4 +51,12 @@ with Session(engine) as db:
             MasaDB(ad=a, kapasite=n)
             for a, n in [("Pencere", 2), ("Bahçe", 4), ("Teras", 6), ("Salon", 8)]
         )
+    if ayarlar.admin_password:
+        hesap = db.scalar(select(KullaniciDB).where(KullaniciDB.username == "admin"))
+        if hesap and hesap.rol != "admin":
+            raise ValueError("admin adı kullanımda. Mevcut hesaba yetki verilmedi.")
+        if not hesap:
+            hesap = KullaniciDB(username="admin", rol="admin")
+            db.add(hesap)
+        hesap.password = bcrypt.hashpw(ayarlar.admin_password.encode(), bcrypt.gensalt())
     db.commit()

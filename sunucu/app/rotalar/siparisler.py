@@ -5,7 +5,7 @@ from fastapi import (
     Query,
 )
 
-from app.bagimliliklar import DEPO, mevcut_kullanici, musteri, personel
+from app.bagimliliklar import DEPO, admin, mevcut_kullanici, musteri, personel
 from app.depo import Depo
 from app.modeller import (
     DurumGirdi,
@@ -71,3 +71,13 @@ def siparislerim(
     depo: Depo = DEPO,
 ):
     return depo.siparislerim(sayfa, boyut, kullanici)
+
+
+@router.get("/admin/loglar")
+def loglar(
+    siparis_id: int | None = Query(None, ge=1),
+    sayfa: int = Query(1, ge=1),
+    kullanici=admin,
+    depo: Depo = DEPO,
+):
+    return depo.loglar(siparis_id, sayfa)

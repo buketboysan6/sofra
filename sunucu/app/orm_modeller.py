@@ -72,3 +72,12 @@ class RezervasyonDB(Base):
             sqlite_where=durum == "aktif",
         ),
     )
+
+
+class SiparisLogDB(Base):
+    __tablename__ = "siparis_loglari"
+    siparis_id: Mapped[int] = mapped_column(ForeignKey("siparisler.id"), index=True)
+    yapan_id: Mapped[int] = mapped_column(ForeignKey("kullanicilar.id"))
+    onceki: Mapped[str]
+    durum: Mapped[str]
+    zaman: Mapped[datetime] = mapped_column(default=now)

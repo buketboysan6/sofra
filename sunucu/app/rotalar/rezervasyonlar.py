@@ -55,3 +55,8 @@ def gunun_rezervasyonlari(tarih: date, kullanici=personel, depo: Depo = DEPO):
 @router.delete("/rezervasyonlar/{id}", status_code=204)
 def rezervasyon_iptal(id: int, kullanici=musteri, depo: Depo = DEPO):
     return depo.rezervasyon_iptal(id, kullanici)
+
+
+@router.get("/masalar/plan", response_model=list[MasaCikti])
+def plan(depo: Depo = DEPO):
+    return depo.masalar()

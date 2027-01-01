@@ -31,6 +31,7 @@ router = APIRouter(tags=["auth"])
 
 @router.post("/auth/kayit", response_model=KullaniciCikti, status_code=201)
 def kayit(veri: KayitGirdi = Form(), db=DB):
+    dogrula(veri.username.casefold() != "admin", 409, "Bu ad yöneticiye ayrılmıştır.")
     dogrula(len(veri.password.encode()) <= 72, 422, "Şifre en fazla 72 bayt olabilir.")
     return Depo(db).kaydet(
         KullaniciDB(

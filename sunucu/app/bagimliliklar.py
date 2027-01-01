@@ -16,15 +16,16 @@ def mevcut_kullanici(
     return kimlik_dogrula(token, db)
 
 
-def rol_gerekli(name):
+def rol_gerekli(*roller):
     def require(kullanici=Depends(mevcut_kullanici)):
-        dogrula(kullanici.rol == name, 403, "Bu işlem için yetkiniz yok.")
+        dogrula(kullanici.rol in roller, 403, "Bu işlem için yetkiniz yok.")
         return kullanici
 
     return Depends(require)
 
 
-personel = rol_gerekli("personel")
+admin = rol_gerekli("admin")
+personel = rol_gerekli("personel", "admin")
 musteri = rol_gerekli("musteri")
 
 

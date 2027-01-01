@@ -7,7 +7,7 @@ baglantilar = {}
 
 async def bildir(owner):
     for ws, (uid, r) in list(baglantilar.items()):
-        if uid == owner or r == "personel":
+        if uid == owner or r in ("personel", "admin"):
             try:
                 await ws.send_text("yenile")
             except (RuntimeError, OSError, WebSocketDisconnect):

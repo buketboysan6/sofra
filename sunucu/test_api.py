@@ -359,3 +359,23 @@ def test_bildirim_yalniz_sahibi_ve_personel(monkeypatch):
     sahip.send_text.assert_awaited_once_with("yenile")
     personel.send_text.assert_awaited_once_with("yenile")
     diger.send_text.assert_not_awaited()
+
+
+def test_admin_logs():
+    with Session(engine) as db:
+        db.add(User(username="admin", password=password, rol="admin"))
+        db.commit()
+    admin = auth("admin")
+    path = order()
+    for h, code in [({}, 401), (staff, 403), (owner, 403)]:
+        assert client.get("/admin/loglar", headers=h).status_code == code
+    for status, code in [("hazir", 409), ("hazirlaniyor", 200)]:
+        assert client.patch(path+"/durum", headers=admin, json={"durum":status}).status_code == code
+    logs = client.get("/admin/loglar?siparis_id=1", headers=admin).json()
+    assert [(x["username"], x["onceki"], x["durum"]) for x in logs] == [
+        ("admin", "alindi", "hazirlaniyor"), ("deniz", "taslak", "alindi")
+    ]
+
+
+def test_public_plan():
+    assert client.get("/masalar/plan").json() == [{"id":1, "ad":"Cam", "kapasite":2}]

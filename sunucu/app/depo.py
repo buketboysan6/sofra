@@ -9,6 +9,8 @@ from app.orm_modeller import (
     MasaDB,
     RezervasyonDB,
     SiparisDB,
+    SiparisLogDB,
+    KullaniciDB,
     UrunDB,
 )
 from app.veritabani import now
@@ -66,7 +68,7 @@ class Depo:
     def siparis_getir(self, id, kullanici):
         siparis = self.getir(SiparisDB, id)
         dogrula(
-            siparis.kullanici_id == kullanici.id or kullanici.rol == "personel",
+            siparis.kullanici_id == kullanici.id or kullanici.rol in ("personel", "admin"),
             403,
             "Sipariş size ait değil.",
         )
@@ -89,7 +91,7 @@ class Depo:
             kalem.ad = urun.ad
             kalem.birim_fiyat = urun.fiyat
             siparis.toplam += urun.fiyat * kalem.adet
-        siparis.durum = "alindi"
+        self.logla(siparis, "alindi", siparis.kullanici_id)
         siparis.zaman = now()
         self.kaydet(siparis)
         gorevler.add_task(bildir, siparis.kullanici_id)
@@ -116,12 +118,12 @@ class Depo:
     def durum_degistir(self, id, veri, gorevler, kullanici):
         siparis = self.siparis_getir(id, kullanici)
         dogrula(
-            kullanici.rol == "personel" or veri.durum == "iptal",
+            kullanici.rol in ("personel", "admin") or veri.durum == "iptal",
             403,
             "Yalnızca iptal edebilirsiniz.",
         )
         dogrula(veri.durum in GECISLER.get(siparis.durum, []))
-        siparis.durum = veri.durum
+        self.logla(siparis, veri.durum, kullanici.id)
         self.kaydet(siparis)
         gorevler.add_task(bildir, siparis.kullanici_id)
         return siparis
@@ -226,3 +228,27 @@ class Depo:
             "sayi": sayi,
             "urunler": [dict(ad=a, adet=n) for a, n in ilk_bes],
         }
+
+    def logla(self, siparis, durum, yapan_id):
+        # Tek istekte oluşturulan sipariş için de kimlik üret. Commit çağırana ait.
+        self.db.add(siparis)
+        self.db.flush()
+        self.db.add(SiparisLogDB(
+            siparis_id=siparis.id, yapan_id=yapan_id,
+            onceki=siparis.durum, durum=durum,
+        ))
+        siparis.durum = durum
+
+    def loglar(self, siparis_id, sayfa):
+        log = SiparisLogDB
+        sorgu = select(
+            log.id, log.siparis_id.label("siparisId"), log.zaman, log.onceki,
+            log.durum, KullaniciDB.username, SiparisDB.toplam,
+        ).join(KullaniciDB, log.yapan_id == KullaniciDB.id).join(
+            SiparisDB, log.siparis_id == SiparisDB.id
+        )
+        if siparis_id:
+            sorgu = sorgu.where(log.siparis_id == siparis_id)
+        return self.db.execute(
+            sorgu.order_by(log.id.desc()).offset((sayfa - 1) * 20).limit(20)
+        ).mappings().all()
